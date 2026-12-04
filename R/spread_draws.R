@@ -93,6 +93,10 @@ globalVariables(c(".."))
 #'  group_by(i,v)
 #' }
 #'
+#' When a join on shared subscripts drops unmatched rows, `spread_draws()`
+#' warns. Use `gather_draws()` to keep all rows, or spread each variable
+#' separately and specify how to join them.
+#'
 #' Similarly, this:
 #'
 #' \preformatted{gather_draws(model, x, d[i], b[i,v])}
@@ -269,7 +273,27 @@ spread_draws = function(
   tidysamples %>%
     reduce_(function(tidysample1, tidysample2) {
       by_ = intersect(names(tidysample1), names(tidysample2))
-      inner_join(tidysample1, tidysample2, by = by_, multiple = "all")
+      shared_indices = intersect(by_, groups_)
+      join_draws = function(unmatched) {
+        inner_join(tidysample1, tidysample2, by = by_, multiple = "all", unmatched = unmatched)
+      }
+      if (length(shared_indices) == 0) {
+        return(join_draws("drop"))
+      }
+
+      warn_unmatched = function(cnd) {
+        cli::cli_warn(c(
+          "Joining draws dropped unmatched index values.",
+          i = "Shared indices: {.var {shared_indices}}.",
+          i = "Use {.fn gather_draws} to retain all rows, or spread and join the variables separately."
+        ), class = "tidybayes_warning_unmatched_indices")
+        join_draws("drop")
+      }
+      tryCatch(
+        join_draws("error"),
+        dplyr_error_join_matches_nothing = warn_unmatched,
+        dplyr_error_join_matches_remaining = warn_unmatched
+      )
     }) %>%
     group_by_at(groups_)
 }

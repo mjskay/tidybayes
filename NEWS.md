@@ -1,5 +1,6 @@
 # tidybayes (development version)
 
+* `spread_draws()` warns when joining on shared indices drops unmatched rows. (#340)
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
 
 
