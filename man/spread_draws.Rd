@@ -137,6 +137,10 @@ Which is roughly equivalent to this:
  group_by(i,v)
 }
 
+When a join on shared subscripts drops unmatched rows, \code{spread_draws()}
+warns. Use \code{gather_draws()} to keep all rows, or spread each variable
+separately and specify how to join them.
+
 Similarly, this:
 
 \preformatted{gather_draws(model, x, d[i], b[i,v])}

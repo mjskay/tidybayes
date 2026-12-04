@@ -254,6 +254,23 @@ test_that("spread_draws multispec syntax joins results correctly", {
   expect_equal(spread_draws(RankCorr_s, typical_r, tau[i], b[i, v]), ref)
 })
 
+test_that("spread_draws warns when shared indices drop draws from either input", {
+  expect_warning(
+    forward <- spread_draws(RankCorr_s, b[i, j], tau[j]),
+    "unmatched index values",
+    class = "tidybayes_warning_unmatched_indices"
+  )
+  expect_warning(
+    reverse <- spread_draws(RankCorr_s, tau[j], b[i, j]),
+    "unmatched index values",
+    class = "tidybayes_warning_unmatched_indices"
+  )
+
+  expect_equal(sort(unique(forward$j)), 1:3)
+  expect_equal(sort(unique(reverse$j)), 1:3)
+  expect_equal(sort(unique(gather_draws(RankCorr_s, b[i, j], tau[j])$j)), 1:4)
+})
+
 test_that("spread_draws multispec with different dimensions retains grouping information with all dimensions", {
   groups_ = RankCorr_s %>%
     spread_draws(typical_r, tau[i], b[i, j]) %>%
