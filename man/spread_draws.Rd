@@ -37,7 +37,8 @@ for a full list of supported models, see \link{tidybayes-models}.}
 \item{regex}{If \code{TRUE}, variable names are treated as regular expressions and all column matching the
 regular expression and number of dimensions are included in the output. Default \code{FALSE}.}
 
-\item{sep}{Separator used to separate dimensions in variable names, as a regular expression.}
+\item{sep}{Separator used to separate dimensions in variable names, as a regular expression.
+With the default separator, spaces within a single index label are preserved.}
 
 \item{ndraws}{The number of draws to return, or \code{NULL} to return all draws.}
 

@@ -94,6 +94,27 @@ test_that("spread_draws works on two variables with no dimensions and multiple c
 })
 
 
+test_that("draw extraction preserves spaces in a single index label", {
+  draws = tibble(
+    .chain = 1L,
+    .iteration = 1:2,
+    .draw = 1:2,
+    `x[group one]` = c(4, 5),
+    `x[group two west]` = c(6, 7)
+  )
+  labels = rep(c("group one", "group two west"), each = 2)
+  values = c(4, 5, 6, 7)
+
+  wide = spread_draws(draws, x[group]) %>% arrange(group, .draw)
+  expect_identical(wide$group, labels)
+  expect_identical(wide$x, values)
+
+  long = gather_draws(draws, x[group]) %>% arrange(group, .draw)
+  expect_identical(long$group, labels)
+  expect_identical(long$.value, values)
+})
+
+
 test_that("spread_draws works on a variable with one unnamed index", {
   ref = bind_rows(lapply(1:3, function(i) {
     data.frame(
