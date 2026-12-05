@@ -49,6 +49,22 @@ test_that("tidy_draws works with rstanarm", {
 })
 
 
+# cmdstanr ----------------------------------------------------------------
+test_that("tidy_draws works with fixed-parameter CmdStanMCMC fits", {
+  draws = posterior::as_draws_array(matrix(c(2, 4, 6), ncol = 1, dimnames = list(NULL, "y_rep")))
+  fit = structure(
+    list(
+      draws = function() draws,
+      metadata = function() list(algorithm = "fixed_param"),
+      sampler_diagnostics = function() stop("There are no sampler diagnostics when fixed_param = TRUE.")
+    ),
+    class = "CmdStanMCMC"
+  )
+
+  expect_equal(tidy_draws(fit), as_tibble(posterior::as_draws_df(draws)))
+})
+
+
 # rstan -------------------------------------------------------------------
 test_that("tidy_draws works with rstan", {
   skip_if_not_installed("rstan")

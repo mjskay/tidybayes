@@ -250,7 +250,11 @@ tidy_draws.CmdStanFit = function(model, ...) {
 #' @importFrom posterior bind_draws as_draws_df
 #' @export
 tidy_draws.CmdStanMCMC = function(model, ...) {
-  draws = as_tibble(as_draws_df(bind_draws(model$draws(), model$sampler_diagnostics())))
+  draws = model$draws()
+  if (!isTRUE(model$metadata()$algorithm == "fixed_param")) {
+    draws = bind_draws(draws, model$sampler_diagnostics())
+  }
+  draws = as_tibble(as_draws_df(draws))
 
   attr(draws, "tidybayes_constructors") = attr(model, "tidybayes_constructors")
   draws
