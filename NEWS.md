@@ -1,6 +1,7 @@
 # tidybayes (development version)
 
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
+* Support CmdStanR fits sampled with `fixed_param = TRUE` in `tidy_draws()`. (#339)
 
 
 # tidybayes 3.0.7
