@@ -2,6 +2,7 @@
 
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
 
+* Preserve spaces in single index labels in `spread_draws()` and `gather_draws()`. (#329)
 
 # tidybayes 3.0.7
 

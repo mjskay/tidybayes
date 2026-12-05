@@ -200,6 +200,7 @@ globalVariables(c(".."))
 #' @param regex If `TRUE`, variable names are treated as regular expressions and all column matching the
 #' regular expression and number of dimensions are included in the output. Default `FALSE`.
 #' @param sep Separator used to separate dimensions in variable names, as a regular expression.
+#'   With the default separator, spaces within a single index label are preserved.
 #' @template param-ndraws
 #' @template param-seed
 #' @template param-draw_indices
@@ -359,7 +360,8 @@ spread_draws_long_ = function(
     unnest_legacy(draws[, c(draw_indices, variable_names)])
   }
   else {
-    dimension_sep_regex = sep
+    # A single index can contain spaces as part of its label.
+    dimension_sep_regex = if (length(dimension_names) == 1 && identical(sep, "[, ]")) "," else sep
     dimension_regex = "(.+)"
 
     #find the variables to extract matching the given names and number of dimensions
