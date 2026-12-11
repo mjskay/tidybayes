@@ -1,6 +1,7 @@
 # tidybayes (development version)
 
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
+* Add a categorical random variable example to the posterior vignette. (#303)
 
 
 # tidybayes 3.0.7

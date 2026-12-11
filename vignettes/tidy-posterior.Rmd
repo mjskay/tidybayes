@@ -372,6 +372,31 @@ ABC %>%
 The idea is to get away from thinking about the posterior as indicating one canonical point or interval, but instead to represent it as (say) 100 approximately equally likely points.
 
 
+## Categorical random variables
+
+Use `posterior::rvar_factor()` for draws of an unordered categorical outcome. In this example, each row of `mode_draws` holds one draw and each column holds draws for one condition. The resulting tibble stores one categorical random variable per condition. `Pr()` gives the probability of walking, and `ggdist::stat_slab()` shows the probability mass for each travel mode. The example uses posterior 1.4.0 or later and ggdist 3.2.1 or later.
+
+```{r categorical-rvars, eval = eval_chunks && packageVersion("posterior") >= "1.4.0" && packageVersion("ggdist") >= "3.2.1"}
+mode_draws = cbind(
+  c("walk", "bike", "walk", "bus", "walk", "walk", "bike", "walk"),
+  c("bus", "bike", "bus", "walk", "bus", "bike", "bus", "bus")
+)
+
+travel = tibble(
+  condition = c("A", "B"),
+  mode = rvar_factor(mode_draws)
+)
+
+travel %>%
+  mutate(p_walk = Pr(mode == "walk"))
+
+travel %>%
+  ggplot(aes(xdist = mode, y = condition)) +
+  stat_slab() +
+  labs(x = "Travel mode", y = "Condition")
+```
+
+
 ## Posterior predictions
 
 Where `add_epred_rvars()` is analogous to `brms::posterior_epred()`, `add_predicted_rvars()` is analogous to `brms::posterior_predict()`, giving draws from the posterior predictive distribution.
