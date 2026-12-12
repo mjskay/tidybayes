@@ -51,6 +51,11 @@
 #' specified by the `linpred` argument (default `".linpred"`), and
 #' `predicted_draws` contains a column with its name specified by the `.prediction` argument (default
 #' `".prediction"`). For convenience, the resulting data frame comes grouped by the original input rows.
+#' @section Keeping predictions compact:
+#' For models that return one prediction per input row, [add_predicted_rvars()] stores
+#' the draws as one random variable per row. Keep the prediction and its input row
+#' index before calling [unnest_rvars()] to avoid repeating the predictor columns
+#' for each draw.
 #' @author Matthew Kay
 #' @seealso [add_draws()] for the variant of these functions for use with packages that do not have
 #' explicit support for these functions yet. See [spread_draws()] for manipulating posteriors directly.
@@ -90,6 +95,15 @@
 #'   stat_lineribbon(aes(y = .prediction), .width = c(.99, .95, .8, .5), alpha = 0.25) +
 #'   geom_point(data = mtcars) +
 #'   scale_fill_brewer(palette = "Greys")
+#'
+#' # Keep predictions and their row numbers without repeating other columns
+#' compact_predictions = mtcars %>%
+#'   add_predicted_rvars(m_mpg) %>%
+#'   ungroup() %>%
+#'   transmute(.row = row_number(), .prediction)
+#'
+#' # Expand the compact representation when individual draws are needed
+#' long_predictions = unnest_rvars(compact_predictions)
 #'
 #' }
 #' @name add_predicted_draws

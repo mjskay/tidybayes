@@ -387,6 +387,14 @@ processing pipelines that start either with a data frame or a model.
 Given equal choice between the two, the spellings prefixed with \code{add_}
 are preferred.
 }
+\section{Keeping predictions compact}{
+
+For models that return one prediction per input row, \code{\link[=add_predicted_rvars]{add_predicted_rvars()}} stores
+the draws as one random variable per row. Keep the prediction and its input row
+index before calling \code{\link[=unnest_rvars]{unnest_rvars()}} to avoid repeating the predictor columns
+for each draw.
+}
+
 \examples{
 \dontrun{
 
@@ -422,6 +430,15 @@ mtcars \%>\%
   stat_lineribbon(aes(y = .prediction), .width = c(.99, .95, .8, .5), alpha = 0.25) +
   geom_point(data = mtcars) +
   scale_fill_brewer(palette = "Greys")
+
+# Keep predictions and their row numbers without repeating other columns
+compact_predictions = mtcars \%>\%
+  add_predicted_rvars(m_mpg) \%>\%
+  ungroup() \%>\%
+  transmute(.row = row_number(), .prediction)
+
+# Expand the compact representation when individual draws are needed
+long_predictions = unnest_rvars(compact_predictions)
 
 }
 }
