@@ -1,5 +1,6 @@
 # tidybayes (development version)
 
+* Allow `compare_levels()` to compare multiple variables with a single call (#342).
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
 
 

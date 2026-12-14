@@ -23,9 +23,9 @@ one of the groups in the data frame is the \code{by} column, that specific
 group will be ignored, as it is not possible to make comparisons both
 within some variable and across it simultaneously).}
 
-\item{variable}{Bare (unquoted) name of a column in data representing the
-variable to compare across levels. Can be a numeric variable (as in
-long-data-frame-of-draws format) or a \code{\link[posterior:rvar]{posterior::rvar}}.}
+\item{variable}{Bare (unquoted) column name or a vector of column names
+written as \code{c(mu, sigma)}. The function compares each column separately.
+Each column can contain numeric draws or a \code{\link[posterior:rvar]{posterior::rvar}}.}
 
 \item{by}{Bare (unquoted) name of a column in data that is a
 \code{factor} or \code{ordered}. The value of \code{variable} will be
@@ -33,7 +33,7 @@ compared across pairs of levels of this \code{factor}.}
 
 \item{fun}{Binary function to use for comparison. For each pair of levels of
 \code{by} we are comparing (as determined by \code{comparison}), compute the
-result of this function.}
+result of this function on each selected variable.}
 
 \item{comparison}{One of (a) the comparison types \code{ordered},
 \code{control}, \code{pairwise}, or \code{default} (may also be given as
@@ -48,9 +48,8 @@ the comparisons to make, e.g.: \code{list(c("a", "b"), c("b", "c"))} or
 unevaluated expression syntax ignores the \code{fun} argument, can include
 any other functions desired (e.g. variable transformations), and can even
 include more than two levels or other columns in \code{data}. Types (b) and
-(c) may use named lists, in which case the provided names are used
-in the output \code{variable} column instead converting the unevaluated
-expression to a string. You can also use \code{\link[=emmeans_comparison]{emmeans_comparison()}} to generate
+(c) may use named lists. The names label the comparisons in the output
+\code{by} column. You can also use \code{\link[=emmeans_comparison]{emmeans_comparison()}} to generate
 a comparison function based on contrast methods from the \code{emmeans} package.}
 
 \item{draw_indices}{Character vector of column names that should be treated
@@ -66,10 +65,9 @@ as that function provides a \code{".row"} output column that is grouped,
 but which is virtually never desired to group by when using \code{compare_levels}.}
 }
 \value{
-A \code{data.frame} with the same columns as \code{data}, except
-that the \code{by} column contains a symbolic representation of the
-comparison of pairs of levels of \code{by} in \code{data}, and
-\code{variable} contains the result of that comparison.
+A \code{data.frame} with draw index columns, retained grouping columns,
+and comparison labels in the \code{by} column. Each selected variable column
+contains its own comparison result.
 }
 \description{
 Given posterior draws from a Bayesian model in long format (e.g. as
