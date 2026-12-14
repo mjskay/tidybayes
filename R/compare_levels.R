@@ -62,15 +62,15 @@ comparison_types = within(list(), {
 #' one of the groups in the data frame is the `by` column, that specific
 #' group will be ignored, as it is not possible to make comparisons both
 #' within some variable and across it simultaneously).
-#' @param variable Bare (unquoted) name of a column in data representing the
-#' variable to compare across levels. Can be a numeric variable (as in
-#' long-data-frame-of-draws format) or a [`posterior::rvar`].
+#' @param variable Bare (unquoted) column name or a vector of column names
+#' written as `c(mu, sigma)`. The function compares each column separately.
+#' Each column can contain numeric draws or a [`posterior::rvar`].
 #' @param by Bare (unquoted) name of a column in data that is a
 #' `factor` or `ordered`. The value of `variable` will be
 #' compared across pairs of levels of this `factor`.
 #' @param fun Binary function to use for comparison. For each pair of levels of
 #' `by` we are comparing (as determined by `comparison`), compute the
-#' result of this function.
+#' result of this function on each selected variable.
 #' @param comparison One of (a) the comparison types `ordered`,
 #' `control`, `pairwise`, or `default` (may also be given as
 #' strings, e.g. `"ordered"`), see *Details*; (b) a user-specified
@@ -84,9 +84,8 @@ comparison_types = within(list(), {
 #' unevaluated expression syntax ignores the `fun` argument, can include
 #' any other functions desired (e.g. variable transformations), and can even
 #' include more than two levels or other columns in `data`. Types (b) and
-#' (c) may use named lists, in which case the provided names are used
-#' in the output `variable` column instead converting the unevaluated
-#' expression to a string. You can also use [emmeans_comparison()] to generate
+#' (c) may use named lists. The names label the comparisons in the output
+#' `by` column. You can also use [emmeans_comparison()] to generate
 #' a comparison function based on contrast methods from the `emmeans` package.
 #' @template param-draw_indices
 #' @param ignore_groups character vector of names of groups to ignore by
@@ -94,10 +93,9 @@ comparison_types = within(list(), {
 #' easier to pipe output of [add_epred_draws()] into this function,
 #' as that function provides a `".row"` output column that is grouped,
 #' but which is virtually never desired to group by when using `compare_levels`.
-#' @return A `data.frame` with the same columns as `data`, except
-#' that the `by` column contains a symbolic representation of the
-#' comparison of pairs of levels of `by` in `data`, and
-#' `variable` contains the result of that comparison.
+#' @return A `data.frame` with draw index columns, retained grouping columns,
+#' and comparison labels in the `by` column. Each selected variable column
+#' contains its own comparison result.
 #' @author Matthew Kay
 #' @seealso [emmeans_comparison()] to use `emmeans`-style contrast methods with
 #' [compare_levels()].
@@ -144,7 +142,12 @@ compare_levels = function(data, variable, by, fun=`-`, comparison = "default",
     draw_indices = c(".chain", ".iteration", ".draw"),
     ignore_groups = ".row"
   ) {
-  variable = vars_pull(names(data), !!enquo(variable))
+  variable = enquo(variable)
+  variable = if (rlang::is_call(quo_get_expr(variable), "c")) {
+    names(tidyselect::eval_select(variable, data, allow_rename = FALSE, allow_empty = FALSE))
+  } else {
+    vars_pull(names(data), !!variable)
+  }
   by = vars_pull(names(data), !!enquo(by))
   fun = enquo(fun)
   comparison = enquo(comparison)
@@ -164,10 +167,12 @@ compare_levels_ = function(data, variable, by, fun, comparison, draw_indices) {
 
   #drop all unused columns before changing to wide format
   draw_indices = intersect(draw_indices, names(data)) #don't include index columns that aren't in data
-  data = data[, union(draw_indices, c(variable, by))]
-
-  #get wide version of data that we can use to generate comparisons easily
-  data_wide = pivot_wider(data, names_from = all_of(by), values_from = all_of(variable))
+  # Keep the factor levels as column names for each variable. Custom
+  # comparison expressions refer to those names.
+  data_wide = lapply(variable, function(name) {
+    input = data[, union(draw_indices, c(name, by))]
+    pivot_wider(input, names_from = all_of(by), values_from = all_of(name))
+  })
 
   # determine a pretty function name
   fun_name = if (is.name(quo_get_expr(fun))) quo_name(fun) else ":"
@@ -177,7 +182,7 @@ compare_levels_ = function(data, variable, by, fun, comparison, draw_indices) {
   #the levels we are comparing by (these columns will be included
   #alongside the comparison results for reference)
   by_levels = levels(data[[by]])
-  data_wide_no_levels = select(data_wide, -one_of(by_levels))
+  data_wide_no_levels = select(data_wide[[1]], -one_of(by_levels))
 
   #get list of pairs of levels to compare
   if (is.character(quo_get_expr(comparison))) comparison = as.name(quo_get_expr(comparison))
@@ -188,29 +193,24 @@ compare_levels_ = function(data, variable, by, fun, comparison, draw_indices) {
 
   #make comparisons
   imap_dfr_(comparison_levels, function(levels., by_name) {
-    comparison = if (is.language(levels.)) {
+    if (is.language(levels.)) {
       #user-supplied quoted expressions are evaluated within the data frame
       if (is.numeric(by_name) || by_name == "") {
         by_name = quo_name(levels.)
       }
-      data.frame(
-        by = by_name,
-        variable = eval_tidy(levels., data_wide),
-        stringsAsFactors = FALSE
-      )
+      values = lapply(data_wide, function(wide) eval_tidy(levels., wide))
     }
     else {
       #otherwise, levels should be pairs of strings representing levels
       if (is.numeric(by_name) || by_name == "") {
         by_name = paste(levels.[[1]], fun_name, levels.[[2]])
       }
-      data.frame(
-        by = by_name,
-        variable = fun(data_wide[[levels.[[1]]]], data_wide[[levels.[[2]]]]),
-        stringsAsFactors = FALSE
-      )
+      values = lapply(data_wide, function(wide) {
+        fun(wide[[levels.[[1]]]], wide[[levels.[[2]]]])
+      })
     }
 
+    comparison = data.frame(by = by_name, values, stringsAsFactors = FALSE)
     names(comparison) = c(by, variable)
     cbind(data_wide_no_levels, comparison)
   })

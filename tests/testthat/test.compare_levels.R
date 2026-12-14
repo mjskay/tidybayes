@@ -44,6 +44,28 @@ test_that("pairwise level comparison works", {
   expect_equal(compare_levels(group_by(mutate(draws, .row = 1), ff, .row), tau, by = ff, comparison = pairwise), ref)
 })
 
+test_that("level comparisons apply separately to multiple columns", {
+  draws = tibble(
+    .draw = c(1L, 1L, 2L, 2L),
+    .row = 1:4,
+    group = factor(rep(c("a", "b"), 2)),
+    mu = c(3, 5, 8, 11),
+    sigma = c(5, 9, 13, 18)
+  ) %>%
+    group_by(.row)
+
+  ref = tibble(.draw = 1:2, group = "b - a", mu = c(2, 3), sigma = c(4, 5)) %>%
+    group_by(group)
+  expect_equal(compare_levels(draws, c(mu, sigma), by = group), ref)
+  expect_equal(compare_levels(draws, -1, by = group), select(ref, -mu))
+
+  ref = mutate(ref, group = "sum", mu = c(8, 19), sigma = c(14, 31))
+  expect_equal(
+    compare_levels(draws, c(mu, sigma), by = group, comparison = rlang::exprs(sum = a + b)),
+    ref
+  )
+})
+
 test_that("ordered level comparison works", {
   draws = get_draws()
 
@@ -218,6 +240,22 @@ test_that("pairwise level comparison works on rvars", {
     group_by(ff)
 
   expect_equal(compare_levels(rvar_df, tau, by = ff, comparison = pairwise), ref)
+})
+
+test_that("level comparisons preserve multiple rvar columns", {
+  rvar_df = tibble(
+    ff = c("a", "b"),
+    mu = posterior::rvar(matrix(c(3, 8, 5, 11), nrow = 2)),
+    sigma = posterior::rvar(matrix(c(5, 13, 9, 18), nrow = 2))
+  )
+  ref = tibble(
+    ff = "b - a",
+    mu = rvar_df$mu[2] - rvar_df$mu[1],
+    sigma = rvar_df$sigma[2] - rvar_df$sigma[1]
+  ) %>%
+    group_by(ff)
+
+  expect_equal(compare_levels(rvar_df, c(mu, sigma), by = ff), ref)
 })
 
 test_that("ordered level comparison works on rvars", {
