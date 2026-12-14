@@ -15,10 +15,7 @@ the same as used by other functions in \code{tidybayes}.}
 \item{iteration}{Bare name of column in \code{data} indicating the iteration of each row. The default
 (\code{.iteration}) is the same as used by other functions in \code{tidybayes}.}
 
-\item{into}{Name (as a character vector) of the column to combine chains into. The default, \code{NULL}, replaces the
-\code{chain} column with \code{NA}s and writes the combined chain iteration numbers into \code{iteration}. If
-provided, \code{chain} and \code{iteration} will not be modified, and the combined iteration number will be written
-into a new column named \code{into}.}
+\item{into}{Name (as a character vector) of the output column. Defaults to \code{.draw}.}
 }
 \value{
 A data frame of tidy draws with a combined iteration column
@@ -28,6 +25,10 @@ Combines the chain and iteration columns of a tidy data frame of draws from a Ba
 that can uniquely identify each draw. Generally speaking \strong{not needed for pure tidybayes code}, as tidybayes
 functions now automatically include a \code{.draw} column, but can be useful when interacting with packages that
 do not provide such a column.
+
+Draw IDs run consecutively from one in chain and iteration order. Repeated
+chain and iteration pairs share an ID, and row order is preserved. IDs are
+assigned across the supplied data, including when the data is grouped.
 }
 \examples{
 

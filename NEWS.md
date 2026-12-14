@@ -1,5 +1,7 @@
 # tidybayes (development version)
 
+* Assign consecutive draw IDs when chains or iterations are missing. (#338)
+
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
 
 

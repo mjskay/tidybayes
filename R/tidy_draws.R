@@ -153,12 +153,16 @@ tidy_draws.mcmc.list = function(model, ...) {
 
       .chain = chain,
       .iteration = iteration,
-      .draw = draw_from_chain_and_iteration_(chain, iteration),
 
       .before = 1
     )
   }))
 
+  draws = add_column(
+    draws,
+    .draw = draw_from_chain_and_iteration_(draws$.chain, draws$.iteration),
+    .after = ".iteration"
+  )
   attr(draws, "tidybayes_constructors") = attr(model, "tidybayes_constructors")
   draws
 }
