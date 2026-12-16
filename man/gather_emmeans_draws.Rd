@@ -4,6 +4,7 @@
 \alias{gather_emmeans_draws}
 \alias{gather_emmeans_draws.default}
 \alias{gather_emmeans_draws.emm_list}
+\alias{gather_emmeans_rvars}
 \title{Extract a tidy data frame of draws of posterior distributions of "estimated marginal means" (emmeans/lsmeans) from
 a Bayesian model fit.}
 \usage{
@@ -12,6 +13,8 @@ gather_emmeans_draws(object, value = ".value", ...)
 \method{gather_emmeans_draws}{default}(object, value = ".value", ...)
 
 \method{gather_emmeans_draws}{emm_list}(object, value = ".value", grid = ".grid", ...)
+
+gather_emmeans_rvars(object, value = ".value", grid = ".grid", ...)
 }
 \arguments{
 \item{object}{An \code{emmGrid} object such as returned by
@@ -33,6 +36,10 @@ frame is grouped by the columns from the reference grid to make use of summary f
 If \code{object} is an \code{\link[emmeans:emm_list-object]{emmeans::emm_list()}}, which contains estimates from different reference grids,
 an additional column with the default name of \code{".grid"} is added to indicate the reference grid for each row in the output.
 The name of this column is controlled by the \code{grid} argument.
+
+\code{gather_emmeans_rvars()} returns one row per reference grid row, with
+the marginal draws stored in an \code{\link[posterior:rvar]{rvar}} column named
+by \code{value}. The grid columns and grouping are retained.
 }
 \description{
 Extract draws from the result of a call to \code{\link[emmeans:emmeans]{emmeans::emmeans()}} (formerly \code{lsmeans})
@@ -82,6 +89,11 @@ m \%>\%
   contrast(method = "pairwise") \%>\%
   gather_emmeans_draws() \%>\%
   median_qi()
+
+# Keep marginal means and pairwise differences in a column of rvars:
+m \%>\%
+  emmeans(pairwise ~ condition) \%>\%
+  gather_emmeans_rvars()
 
 # see the documentation of emmeans() for more examples of types of
 # contrasts supported by that packge.
