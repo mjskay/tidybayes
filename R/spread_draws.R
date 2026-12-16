@@ -21,6 +21,9 @@ globalVariables(c(".."))
 #' JAGS or Stan in R will not reflect this indexing structure, instead
 #' they will have multiple columns with names like `"b[1,1]"`, `"b[2,1]"`, etc.
 #'
+#' For multidimensional variables, the default separator accepts extra spaces
+#' after a comma or space delimiter.
+#'
 #' `spread_draws` and `gather_draws` provide a straightforward
 #' syntax to translate these columns back into properly-indexed variables in two different
 #' tidy data frame formats, optionally recovering dimension types (e.g. factor levels) as it does so.
@@ -248,13 +251,15 @@ spread_draws = function(
   draws = sample_draws_from_model_(model, ndraws, seed)
 
   draw_indices = intersect(draw_indices, names(draws))
+  default_sep = missing(sep)
   tidysamples = lapply(enquos(...), function(variable_spec) {
     spread_draws_(
       draws,
       variable_spec,
       regex = regex,
       sep = sep,
-      draw_indices = draw_indices
+      draw_indices = draw_indices,
+      default_sep = default_sep
     )
   })
 
@@ -282,13 +287,18 @@ spread_draws_ = function(
   variable_spec,
   regex = FALSE,
   sep = "[, ]",
-  draw_indices = c(".chain", ".iteration", ".draw")
+  draw_indices = c(".chain", ".iteration", ".draw"),
+  default_sep = missing(sep)
 ) {
   #parse a variable spec in the form variable_name[dimension_name_1, dimension_name_2, ..] | wide_dimension
   spec = parse_variable_spec(variable_spec)
   variable_names = spec[[1]]
   dimension_names = spec[[2]]
   wide_dimension_name = spec[[3]]
+
+  if (default_sep && length(dimension_names) > 1L) {
+    sep = "[, ] *"
+  }
 
   #extract the draws into a long format data frame
   long_draws = spread_draws_long_(draws, variable_names, dimension_names, regex = regex, sep = sep, draw_indices = draw_indices)

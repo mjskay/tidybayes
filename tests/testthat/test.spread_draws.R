@@ -543,3 +543,54 @@ test_that("abind0 base cases", {
   expect_equal(abind0(c(1,2,3)), c(1,2,3))
   expect_equal(abind0(list(c(1,2,3))), c(1,2,3))
 })
+
+test_that("draw extraction accepts spaces after multidimensional index separators", {
+  variables = c("beta[1,1]", "beta[1, 2]", "beta[1,   3]", "beta[2  1]")
+  variables = c(variables, sub("^beta", "theta", variables))
+  draws = coda::mcmc.list(coda::mcmc(matrix(
+    seq_len(16), nrow = 2, dimnames = list(NULL, variables)
+  )))
+
+  wide = spread_draws(draws, beta[i, j], theta[i, j]) %>% arrange(i, j, .draw)
+  expect_equal(wide$i, rep(c(1, 1, 1, 2), each = 2))
+  expect_equal(wide$j, rep(c(1, 2, 3, 1), each = 2))
+  expect_equal(wide$beta, seq_len(8))
+  expect_equal(wide$theta, 9:16)
+
+  long = gather_draws(draws, beta[i, j], theta[i, j]) %>% arrange(i, j, .draw)
+  expect_identical(long$i, rep(wide$i, each = 2))
+  expect_identical(long$j, rep(wide$j, each = 2))
+  expect_identical(long$.value[long$.variable == "beta"], wide$beta)
+  expect_identical(long$.value[long$.variable == "theta"], wide$theta)
+})
+
+
+test_that("multidimensional draw extraction honors a custom separator", {
+  draws = tibble(
+    .chain = 1L,
+    .iteration = 1:2,
+    .draw = 1:2,
+    `beta[control group|1]` = c(4, 5),
+    `beta[treatment group|1]` = c(6, 7)
+  )
+
+  wide = spread_draws(draws, beta[group, i], sep = "\\|") %>% arrange(group, .draw)
+  expect_identical(wide$group, rep(c("control group", "treatment group"), each = 2))
+  expect_equal(wide$i, rep(1, 4))
+  expect_identical(wide$beta, c(4, 5, 6, 7))
+})
+
+
+test_that("an explicit single-character separator still splits every delimiter", {
+  draws = tibble(
+    .chain = 1L,
+    .iteration = 1:2,
+    .draw = 1:2,
+    `beta[1, 2]` = c(4, 5)
+  )
+
+  expect_warning(wide <- spread_draws(draws, beta[i, j], sep = "[, ]"), "Expected 2 pieces")
+  expect_true(all(is.na(wide$j)))
+  expect_warning(long <- gather_draws(draws, beta[i, j], sep = "[, ]"), "Expected 2 pieces")
+  expect_true(all(is.na(long$j)))
+})

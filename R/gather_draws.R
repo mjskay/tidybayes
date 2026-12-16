@@ -25,9 +25,17 @@ gather_draws = function(
   draws = sample_draws_from_model_(model, ndraws, seed)
 
   draw_indices = intersect(draw_indices, names(draws))
+  default_sep = missing(sep)
   tidysamples = lapply(enquos(...), function(variable_spec) {
     gather_variables(
-      spread_draws_(draws, variable_spec, regex = regex, sep = sep, draw_indices = draw_indices),
+      spread_draws_(
+        draws,
+        variable_spec,
+        regex = regex,
+        sep = sep,
+        draw_indices = draw_indices,
+        default_sep = default_sep
+      ),
       exclude = c(draw_indices, ".row")
     )
   })
