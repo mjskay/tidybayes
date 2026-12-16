@@ -77,3 +77,30 @@ test_that("gather_emmeans_draws works on an emm_list", {
   expect_equal(gather_emmeans_draws(grid_list, value = "v", grid = "g"),
     ref %>% rename(g = .grid, v = .value) %>% group_by(hp, wt, contrast, g))
 })
+
+test_that("gather_emmeans_rvars preserves marginal and contrast draws", {
+  skip_if_not_installed("emmeans")
+
+  draws = matrix(c(2, 5, 3, 8, 4, 11), ncol = 2, byrow = TRUE)
+  grid = emmeans::emmobj(
+    bhat = colMeans(draws),
+    V = diag(2),
+    levels = list(condition = c("A", "B")),
+    df = Inf,
+    post.beta = draws
+  )
+
+  result = gather_emmeans_rvars(grid)
+  expect_equal(as.character(result$condition), c("A", "B"))
+  expect_identical(group_vars(result), "condition")
+  expect_equal(unname(posterior::draws_of(result$.value)), draws)
+
+  grids = emmeans::emmeans(grid, pairwise ~ condition)
+  result = gather_emmeans_rvars(grids, value = "draws", grid = "source")
+  contrast = result$source == "contrasts"
+  expect_setequal(unique(result$source), names(unclass(grids)))
+  expect_identical(group_vars(result), c("condition", "contrast", "source"))
+  expect_equal(result$contrast[contrast], "A - B")
+  expect_equal(as.numeric(posterior::draws_of(result$draws[contrast])), c(-3, -5, -7))
+  expect_equal(unname(posterior::draws_of(result$draws[!contrast])), draws)
+})

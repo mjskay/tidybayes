@@ -1,5 +1,7 @@
 # tidybayes (development version)
 
+* Add `gather_emmeans_rvars()` to collect estimated marginal means and
+  contrasts in an `rvar` column. (#326)
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
 
 

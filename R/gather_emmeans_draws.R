@@ -35,6 +35,10 @@
 #' an additional column with the default name of `".grid"` is added to indicate the reference grid for each row in the output.
 #' The name of this column is controlled by the `grid` argument.
 #'
+#' `gather_emmeans_rvars()` returns one row per reference grid row, with
+#' the marginal draws stored in an [`rvar`][posterior::rvar] column named
+#' by `value`. The grid columns and grouping are retained.
+#'
 #' @author Matthew Kay
 #' @seealso [emmeans::emmeans()]
 #' @keywords manip
@@ -74,6 +78,11 @@
 #'   contrast(method = "pairwise") %>%
 #'   gather_emmeans_draws() %>%
 #'   median_qi()
+#'
+#' # Keep marginal means and pairwise differences in a column of rvars:
+#' m %>%
+#'   emmeans(pairwise ~ condition) %>%
+#'   gather_emmeans_rvars()
 #'
 #' # see the documentation of emmeans() for more examples of types of
 #' # contrasts supported by that packge.
@@ -135,4 +144,10 @@ gather_emmeans_draws.emm_list = function(object, value = ".value", grid = ".grid
     lapply(mutate_if, is.factor, as.character) %>%
     bind_rows(.id = grid) %>%
     group_by_at(c(group_names, grid))
+}
+
+#' @rdname gather_emmeans_draws
+#' @export
+gather_emmeans_rvars = function(object, value = ".value", grid = ".grid", ...) {
+  nest_rvars(gather_emmeans_draws(object, value = value, grid = grid, ...))
 }
