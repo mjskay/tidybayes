@@ -65,6 +65,9 @@ dimension \code{v} in \code{1:3}. However, the default format for draws returned
 JAGS or Stan in R will not reflect this indexing structure, instead
 they will have multiple columns with names like \code{"b[1,1]"}, \code{"b[2,1]"}, etc.
 
+For multidimensional variables, the default separator accepts extra spaces
+after a comma or space delimiter.
+
 \code{spread_draws} and \code{gather_draws} provide a straightforward
 syntax to translate these columns back into properly-indexed variables in two different
 tidy data frame formats, optionally recovering dimension types (e.g. factor levels) as it does so.
