@@ -100,8 +100,25 @@ linpred_draws.brmsfit = function(
   value = ".linpred", ndraws = NULL, seed = NULL, re_formula = NULL,
   category = ".category", dpar = NULL
 ) {
+  predict_linpred = function(object, ..., resp = NULL) {
+    predictions = rstantools::posterior_linpred(object, ..., resp = resp)
+    if (length(dim(predictions)) != 3L || !is.null(dimnames(predictions)[[3L]])) {
+      return(predictions)
+    }
+
+    family = stats::family(object, resp = resp)
+    if (isTRUE(family$family %in% c("categorical", "multinomial"))) {
+      # brms omits the reference category from its linear predictors.
+      category_levels = setdiff(family$cats, family$refcat)
+      if (length(category_levels) == dim(predictions)[[3L]]) {
+        dimnames(predictions)[[3L]] = category_levels
+      }
+    }
+    predictions
+  }
+
   pred_draws_(
-    .f = rstantools::posterior_linpred, ...,
+    .f = predict_linpred, ...,
     object = object, newdata = newdata, output_name = value,
     ndraws = ndraws, seed = seed, re_formula = re_formula, category = category, dpar = dpar
   )

@@ -1,6 +1,8 @@
 # tidybayes (development version)
 
 * Ensure vignette code run through `knitr::purl()` can be executed. (#328)
+* Preserve outcome labels in `linpred_draws()` for categorical and multinomial
+  brms models. (#310)
 
 
 # tidybayes 3.0.7

@@ -33,6 +33,21 @@ test_that("[add_]linpred_draws throws an error on unsupported models", {
 })
 
 
+test_that("linpred_draws preserves brms multinomial outcome labels", {
+  skip_if_not_installed("brms")
+  model = readRDS(test_path("../models/models.brms.m_multinom.rds"))
+
+  raw_draws = brms::posterior_linpred(model, newdata = model$data, draw_ids = 1:2)
+  draws = add_linpred_draws(model$data, model, category = "outcome", draw_ids = 1:2)
+
+  expect_identical(levels(draws$outcome), c("b", "c"))
+  expect_equal(draws$.linpred, as.vector(raw_draws))
+
+  epred = add_epred_draws(model$data, model, category = "outcome", draw_ids = 1:2)
+  expect_identical(levels(epred$outcome), c("a", "b", "c"))
+})
+
+
 test_that("[add_]linpred_draws works on a simple rstanarm model", {
   skip_if_not_installed("rstanarm")
   m_hp_wt = readRDS(test_path("../models/models.rstanarm.m_hp_wt.rds"))
