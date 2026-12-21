@@ -231,3 +231,20 @@ test_that("[add_]predicted_draws throws an error when re.form is called instead 
     "`re.form.*.`re_formula`.*.See the documentation for additional details."
   )
 })
+
+test_that("two-dimensional prediction draws keep the prediction grid and metadata", {
+  data = tibble::tibble(group = factor(c("b", "a", "b"))) %>% group_by(group)
+  draws = matrix(c(6L, NA_integer_, 5L, 4L, 3L, 2L), nrow = 2,
+    dimnames = list(c("d2", "d1"), c("x3", "x1", "x2")))
+  expected = tibble::tibble(
+    group = rep(data$group, each = 2), .row = rep(1:3, each = 2),
+    .chain = NA_integer_, .iteration = NA_integer_, .draw = rep(1:2, times = 3),
+    estimate = as.vector(draws)
+  ) %>% group_by(group, .row)
+
+  result = pred_draws_one_var_(
+    function(object, newdata) draws,
+    object = NULL, newdata = data, output_name = "estimate", category = ".category"
+  )
+  expect_identical(result, expected)
+})

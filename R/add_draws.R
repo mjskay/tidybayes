@@ -71,6 +71,19 @@ globalVariables(".draw")
 add_draws = function(data, draws, value = ".value") {
   groups = union(colnames(data), ".row")
 
+  if (is.data.frame(data) && is_draw_matrix(draws, data) &&
+      rlang::is_string(value) && nzchar(value) &&
+      !any(c(".row", ".draw", value) %in% names(data)) &&
+      !value %in% c(".row", ".draw")) {
+    if (!is_tibble(data)) data = as_tibble(data)
+    data$.row = seq_len(nrow(data))
+    values = as.vector(draws)
+    if (nrow(draws) > 1 && !is.null(rownames(draws))) {
+      names(values) = rep.int(rownames(draws), ncol(draws))
+    }
+    return(bind_long_draws(data, values, nrow(draws), value) %>% group_by_at(groups))
+  }
+
   add_draws_list(data, draws, value = value) %>%
     unnest_legacy(.draw, !!sym(value)) %>%
     group_by_at(groups)
@@ -96,4 +109,18 @@ draws_list_ = function(draws, value = ".value") {
     .draw = lapply(1:ncol(draws), function(i) seq_len(nrow(draws))),
     !!.value := lapply(1:ncol(draws), function(i) draws[,i])
   )
+}
+
+# Base numeric matrices with one column of draws for each input row.
+is_draw_matrix = function(draws, data) {
+  is.matrix(draws) && !is.object(draws) && is.numeric(draws) &&
+    nrow(draws) > 0 && ncol(draws) > 0 && ncol(draws) == nrow(data)
+}
+
+# Matrix columns already store draws in input-row order.
+bind_long_draws = function(data, values, n_draws, value) {
+  result = vctrs::vec_rep_each(data, n_draws)
+  result$.draw = rep.int(seq_len(n_draws), nrow(data))
+  result[[value]] = values
+  result
 }
