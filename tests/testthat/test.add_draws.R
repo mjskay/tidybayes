@@ -57,3 +57,19 @@ test_that("add_draws works on fit from a simple rstanarm model", {
   expect_equal(add_draws(mtcars, fits_matrix), ref)
   expect_equal(add_draws(mtcars_tbl, fits_matrix), ref)
 })
+
+test_that("add_draws keeps matrix draws in input-row order", {
+  data = tibble::tibble(label = factor(c("b", "a", "b")))
+  draws = matrix(1:6, nrow = 2, dimnames = list(c("d1", "d2"), c("p3", "p1", "p2")))
+  expected = tibble::tibble(
+    label = rep(data$label, each = 2), .row = rep(1:3, each = 2),
+    .draw = rep(1:2, times = 3), custom = setNames(1:6, rep(c("d1", "d2"), 3))
+  ) %>% group_by(label, .row)
+
+  expect_identical(add_draws(data, draws, value = "custom"), expected)
+  expect_identical(add_draws(group_by(data, label), draws, value = "custom"), expected)
+
+  one_draw = add_draws(data, draws[1, , drop = FALSE], value = "custom")
+  expect_identical(one_draw$custom, c(1L, 3L, 5L))
+  expect_identical(one_draw$.draw, rep(1L, 3))
+})

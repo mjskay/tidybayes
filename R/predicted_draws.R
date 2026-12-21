@@ -316,6 +316,15 @@ pred_draws_one_var_ = function(
 
   groups = union(colnames(newdata), ".row")
 
+  if (is_draw_matrix(fits_preds, newdata) && rlang::is_string(output_name) && nzchar(output_name) &&
+      is.null(attr(fits_preds, "levels", exact = TRUE)) &&
+      !any(c(".draw", output_name) %in% names(newdata)) &&
+      !output_name %in% c(".row", ".chain", ".iteration", ".draw")) {
+    newdata = mutate(newdata, .row = seq_len(n()), .chain = NA_integer_, .iteration = NA_integer_)
+    return(bind_long_draws(newdata, as.vector(fits_preds), nrow(fits_preds), output_name) %>%
+      group_by_at(groups))
+  }
+
   has_category = FALSE
   if (ndim(fits_preds) == 3) {
     #3 dimensions implies a categorical outcome, add a column for it
