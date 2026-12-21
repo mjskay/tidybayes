@@ -141,23 +141,19 @@ tidy_draws.data.frame = function(model, ...) {
 #' @importFrom tibble add_column
 #' @export
 tidy_draws.mcmc.list = function(model, ...) {
-  draws = do.call(rbind, lapply(seq_along(model), function(chain) {
-    n = nrow(model[[chain]])
-    iteration = seq_len(n)
+  if (length(model) == 0L) return(NULL)
 
-    add_column(
-      as_tibble(
-        as.matrix(model[[chain]]),
-        .name_repair = "minimal"
-      ),
-
-      .chain = chain,
-      .iteration = iteration,
-      .draw = draw_from_chain_and_iteration_(chain, iteration),
-
-      .before = 1
-    )
-  }))
+  draws = as_tibble(as.matrix(model), .name_repair = "minimal")
+  n_iterations = coda::niter(model)
+  chain = rep(seq_along(model), each = n_iterations)
+  iteration = rep(seq_len(n_iterations), times = length(model))
+  draws = add_column(
+    draws,
+    .chain = chain,
+    .iteration = iteration,
+    .draw = draw_from_chain_and_iteration_(chain, iteration),
+    .before = 1
+  )
 
   attr(draws, "tidybayes_constructors") = attr(model, "tidybayes_constructors")
   draws
