@@ -5,6 +5,9 @@
 \alias{get_variables.default}
 \alias{get_variables.mcmc}
 \alias{get_variables.mcmc.list}
+\alias{get_variables.stanfit}
+\alias{get_variables.stanreg}
+\alias{get_variables.brmsfit}
 \title{Get the names of the variables in a fitted Bayesian model}
 \usage{
 get_variables(model)
@@ -14,6 +17,12 @@ get_variables(model)
 \method{get_variables}{mcmc}(model)
 
 \method{get_variables}{mcmc.list}(model)
+
+\method{get_variables}{stanfit}(model)
+
+\method{get_variables}{stanreg}(model)
+
+\method{get_variables}{brmsfit}(model)
 }
 \arguments{
 \item{model}{A supported Bayesian model fit. Tidybayes supports a variety of model objects;
