@@ -13,6 +13,25 @@ suppressWarnings(suppressPackageStartupMessages({
 
 
 
+test_that("coda draws retain chain order, draw IDs, and constructors", {
+  chain_1 = mcmc(cbind(`b[1]` = c(1L, 2L), a = c(5L, 6L)), start = 11, thin = 3)
+  chain_2 = mcmc(cbind(`b[1]` = c(3L, 4L), a = c(7L, 8L)), start = 11, thin = 3)
+  model = mcmc.list(chain_1, chain_2)
+  attr(model, "tidybayes_constructors") = list(b = factor)
+
+  expected = tibble(
+    .chain = c(1L, 1L, 2L, 2L),
+    .iteration = c(1L, 2L, 1L, 2L),
+    .draw = 1:4,
+    `b[1]` = 1:4,
+    a = 5:8
+  )
+  attr(expected, "tidybayes_constructors") = list(b = factor)
+
+  expect_identical(tidy_draws(model), expected)
+  expect_identical(tidy_draws(mcmc.list(mcmc(1:3)))$var1, 1:3)
+})
+
 # brms --------------------------------------------------------------------
 test_that("tidy_draws works with brms", {
   skip_if_not_installed("brms")
