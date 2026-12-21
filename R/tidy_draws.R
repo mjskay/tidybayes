@@ -193,14 +193,7 @@ tidy_draws.stanreg = function(model, ...) {
 #' so long as sampler params are actually present
 #' @noRd
 add_rstan_sampler_param_draws = function(draws, model, inc_warmup = FALSE) {
-  # TODO: this is ugly but I can't find a better way to determine if a model
-  # type supports sampler params or not
-  sampler_params = tryCatch({
-    rstan::get_sampler_params(model, inc_warmup = inc_warmup)
-  }, error = function(e) {
-    list()
-  })
-
+  sampler_params = rstan_sampler_params(model, inc_warmup)
   sampler_param_draws = map_dfr_(sampler_params, as.data.frame, optional = TRUE)
 
   if (length(sampler_param_draws) > 0) {
@@ -209,6 +202,14 @@ add_rstan_sampler_param_draws = function(draws, model, inc_warmup = FALSE) {
     draws
   }
 }
+
+rstan_sampler_params = function(model, inc_warmup = FALSE) {
+  tryCatch(
+    rstan::get_sampler_params(model, inc_warmup = inc_warmup),
+    error = function(e) list()
+  )
+}
+
 
 #' @rdname tidy_draws
 #' @export
