@@ -15,15 +15,16 @@ globalVariables(c(".chain", ".iteration"))
 #' functions now automatically include a `.draw` column, but can be useful when interacting with packages that
 #' do not provide such a column.
 #'
+#' Draw IDs run consecutively from one in chain and iteration order. Repeated
+#' chain and iteration pairs share an ID, and row order is preserved. IDs are
+#' assigned across the supplied data, including when the data is grouped.
+#'
 #' @param data Tidy data frame of draws with columns representing the chain and iteration of each draw.
 #' @param chain Bare name of column in `data` indicating the chain of each row. The default (`.chain`) is
 #' the same as used by other functions in `tidybayes`.
 #' @param iteration Bare name of column in `data` indicating the iteration of each row. The default
 #' (`.iteration`) is the same as used by other functions in `tidybayes`.
-#' @param into Name (as a character vector) of the column to combine chains into. The default, `NULL`, replaces the
-#' `chain` column with `NA`s and writes the combined chain iteration numbers into `iteration`. If
-#' provided, `chain` and `iteration` will not be modified, and the combined iteration number will be written
-#' into a new column named `into`.
+#' @param into Name (as a character vector) of the output column. Defaults to `.draw`.
 #'
 #' @return A data frame of tidy draws with a combined iteration column
 #'
@@ -48,7 +49,7 @@ globalVariables(c(".chain", ".iteration"))
 #'   combine_chains() %>%
 #'   summary()
 #'
-#' @importFrom magrittr %>% %<>%
+#' @importFrom magrittr %>%
 #' @importFrom dplyr mutate pull
 #' @importFrom rlang enquo :=
 #' @export
@@ -56,13 +57,6 @@ combine_chains = function(data, chain = .chain, iteration = .iteration, into = "
   chain = enquo(chain)
   iteration = enquo(iteration)
 
-  max_iteration = data %>%
-    pull(!!iteration) %>%
-    max()
-
-  data %<>% mutate(
-    !!into := as.integer(ifelse(is.na(!!chain), 0, (!!chain) - 1) * (!!max_iteration) + !!iteration)
-  )
-
-  data
+  draw = draw_from_chain_and_iteration_(pull(data, !!chain), pull(data, !!iteration))
+  mutate(data, !!into := (!!draw)[dplyr::cur_group_rows()])
 }

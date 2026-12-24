@@ -32,8 +32,8 @@ combine_chains_for_deprecated_ = function(x) {
 }
 
 draw_from_chain_and_iteration_ = function(chain, iteration) {
-  max_iteration = max(iteration)
-  as.integer(ifelse(is.na(chain), 0, chain - 1) * max_iteration + iteration)
+  indices = tibble::tibble(chain = ifelse(is.na(chain), 1L, chain), iteration = iteration)
+  dplyr::dense_rank(indices)
 }
 
 # get all variable names from an expression
